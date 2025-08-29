@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Contracts\Validation\Validator;
+use Illuminate\Http\Exceptions\HttpResponseException;
+
+class ServiceRequest extends FormRequest
+{
+    
+    public function authorize()
+    {
+        return true;
+    }
+    
+    public function rules()
+    {
+        $id = request()->id;
+        return [
+            'name'                           => 'required|unique:services,name,'.$id,
+            'category_id'                    => 'required',
+            'type'                           => 'required',
+            'status'                         => 'required',
+        ];
+    }
+    public function messages()
+    {
+        return [];
+    }
+
+    protected function failedValidation(Validator $validator)
+    {
+        if ( request()->is('api*')){
+            $data = [
+                'status' => 'false',
+                'message' => $validator->errors()->first(),
+                'all_message' =>  $validator->errors()
+            ];
+
+            throw new HttpResponseException(response()->json($data,422));
+        }
+
+        throw new HttpResponseException(redirect()->back()->withInput()->with('errors', $validator->errors()));
+    }
+}
